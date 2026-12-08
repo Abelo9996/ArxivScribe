@@ -41,8 +41,8 @@ async def index(request: Request):
     collections = await _db.get_collections()
     distinct_cats = await _db.get_distinct_categories()
     digests = await _db.get_digest_configs(enabled_only=False)
-    return templates.TemplateResponse("index.html", {
-        "request": request, "papers": papers, "subscriptions": subs,
+    return templates.TemplateResponse(request=request, name="index.html", context={
+        "papers": papers, "subscriptions": subs,
         "stats": stats, "categories": _categories, "distinct_categories": distinct_cats,
         "has_summarizer": _summarizer is not None,
         "collections": collections, "digests": digests,
