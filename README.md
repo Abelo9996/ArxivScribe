@@ -4,7 +4,7 @@
 
 **AI-powered arXiv paper digests — fetch, summarize, search, and organize research papers.**
 
-ArxivScribe is a local-first research tool that monitors arXiv, generates AI summaries, and helps you stay on top of the papers that matter. Runs as a web app on your machine or from the CLI. No account needed, your data stays local.
+ArxivScribe is a local-first research tool that monitors arXiv, generates AI summaries, and helps you stay on top of the papers that matter. Runs as a web app on your machine or from the CLI. The reading list and subscriptions live in a local SQLite database. Fetch and search contact arXiv. If you enable hosted summaries, paper titles and abstracts go to the selected provider. Email digests send selected papers and recipient addresses through your SMTP service.
 
 ## Features
 
@@ -23,23 +23,25 @@ ArxivScribe is a local-first research tool that monitors arXiv, generates AI sum
 
 ## Quick Start
 
-### Option 1: pip install (recommended)
+### Install from GitHub
+
+Use Python 3.10 or newer in a virtual environment with Git installed.
 
 ```bash
-pip install arxivscribe
+python -m pip install git+https://github.com/Abelo9996/ArxivScribe.git
 arxivscribe serve
 ```
 
-### Option 2: From source
+The browser opens at **http://127.0.0.1:8000**. Run CLI and web commands from the same writable directory to share the database. You can put an optional `config.yaml` and `.env` there.
+
+### Run from a checkout
 
 ```bash
 git clone https://github.com/Abelo9996/ArxivScribe.git
 cd ArxivScribe
-pip install -r requirements.txt
+python -m pip install .
 python main.py
 ```
-
-Opens automatically at **http://localhost:8000**
 
 ### Option 3: Docker
 
@@ -143,6 +145,7 @@ ArxivScribe/
 │   ├── storage/
 │   │   └── db.py                    # Async SQLite
 │   └── web/
+│       ├── app.py                   # Packaged FastAPI application
 │       ├── routes.py                # FastAPI routes
 │       ├── templates/               # Jinja2 HTML
 │       └── static/                  # CSS + JS
@@ -171,6 +174,10 @@ ArxivScribe/
 | Similar papers | ✅ | ✅ | ✅ |
 | Voting | ✅ | ❌ | ❌ |
 | No account needed | ✅ | ✅ | ❌ |
+
+## Contributing
+
+In a virtual environment, install the checkout with `python -m pip install -e ".[dev]"` and run `python -m pytest`. Tests use synthetic paper data and a local SQLite database. Include reproduction steps in a bug report and a regression test with a behavioral fix.
 
 ## License
 

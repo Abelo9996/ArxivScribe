@@ -1,19 +1,16 @@
 """Unit tests for database operations."""
 import pytest
-import os
 from arxivscribe.storage.db import DatabaseManager
 
 
 @pytest.fixture
-async def db():
+async def db(tmp_path):
     """Create test database."""
-    db_path = "test_arxivscribe.db"
+    db_path = tmp_path / "papers.db"
     db = DatabaseManager(db_path)
     await db.initialize()
     yield db
     await db.close()
-    if os.path.exists(db_path):
-        os.remove(db_path)
 
 
 @pytest.mark.asyncio
@@ -54,9 +51,9 @@ async def test_store_and_check_paper(db):
         'pdf_url': 'http://arxiv.org/pdf/2301.00001',
         'summary': 'Test summary'
     }
-    await db.store_paper(paper, 123, 456, 789)
-    assert await db.is_paper_posted('2301.00001', 123, 456) is True
-    assert await db.is_paper_posted('2301.00001', 123, 999) is False
+    await db.store_paper_local(paper)
+    assert await db.is_paper_stored('2301.00001') is True
+    assert await db.is_paper_stored('2301.00002') is False
 
 
 @pytest.mark.asyncio
@@ -65,15 +62,12 @@ async def test_votes(db):
         'id': '2301.00001', 'title': 'Test Paper',
         'authors': [], 'url': 'http://test.com'
     }
-    await db.store_paper(paper, 123, 456, 789)
-    await db.add_vote('2301.00001', 111, 123, 456, 'upvote')
-    await db.add_vote('2301.00001', 222, 123, 456, 'upvote')
-    await db.add_vote('2301.00001', 333, 123, 456, 'downvote')
-
-    summary = await db.get_vote_summary('2301.00001')
-    assert summary['upvotes'] == 2
-    assert summary['downvotes'] == 1
-    assert summary['maybe'] == 0
+    await db.store_paper_local(paper)
+    await db.vote_paper(paper['id'], 1)
+    await db.vote_paper(paper['id'], 1)
+    assert await db.get_paper_score(paper['id']) == 2
+    await db.vote_paper(paper['id'], -1)
+    assert await db.get_paper_score(paper['id']) == 1
 
 
 @pytest.mark.asyncio
@@ -83,7 +77,7 @@ async def test_stats(db):
         'id': '2301.00001', 'title': 'Test',
         'authors': [], 'url': 'http://test.com'
     }
-    await db.store_paper(paper, 123, 456, 789)
-    stats = await db.get_stats(123, 456)
-    assert stats['subscriptions'] == 1
-    assert stats['papers_posted'] == 1
+    await db.store_paper_local(paper)
+    stats = await db.get_global_stats()
+    assert stats['total_subscriptions'] == 1
+    assert stats['total_papers'] == 1

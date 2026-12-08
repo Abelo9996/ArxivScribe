@@ -1,7 +1,6 @@
 """ArxivScribe CLI — fetch, search, and manage arXiv papers from the terminal."""
 import asyncio
 import os
-import sys
 from pathlib import Path
 
 import click
@@ -11,37 +10,9 @@ from rich.panel import Panel
 from rich.text import Text
 from rich import box
 
+from arxivscribe.config import load_config
+
 console = Console()
-
-# Resolve config path
-def _find_config():
-    """Find config.yaml — check CWD, then package dir."""
-    candidates = [
-        Path.cwd() / "config.yaml",
-        Path(__file__).parent.parent / "config.yaml",
-    ]
-    for p in candidates:
-        if p.exists():
-            return str(p)
-    return None
-
-
-def _load_deps(config_path=None):
-    """Load config, DB, fetcher, summarizer."""
-    import yaml
-    from dotenv import load_dotenv
-    load_dotenv()
-
-    if config_path is None:
-        config_path = _find_config()
-    if config_path and os.path.exists(config_path):
-        with open(config_path) as f:
-            config = yaml.safe_load(f)
-    else:
-        config = {}
-
-    return config
-
 
 async def _get_db(config):
     from arxivscribe.storage.db import DatabaseManager
@@ -100,7 +71,7 @@ def cli():
 def fetch(categories, keywords, limit, no_summarize):
     """Fetch new papers from arXiv."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         fetcher = await _get_fetcher(config)
 
@@ -172,7 +143,7 @@ def fetch(categories, keywords, limit, no_summarize):
 def search(query, count, summarize):
     """Search arXiv for papers."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         fetcher = await _get_fetcher(config)
 
         with console.status(f"[bold blue]Searching arXiv for '{query}'..."):
@@ -201,7 +172,7 @@ def search(query, count, summarize):
 def list_papers(sort, limit, keyword):
     """List stored papers."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         papers = await db.get_recent_papers(limit=limit, sort=sort, keyword=keyword)
 
@@ -223,7 +194,7 @@ def list_papers(sort, limit, keyword):
 def subscribe(keyword):
     """Add a keyword subscription."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         keywords = [k.strip().lower() for k in keyword.split(',') if k.strip()]
         added = []
@@ -244,7 +215,7 @@ def subscribe(keyword):
 def unsubscribe(keyword):
     """Remove a keyword subscription."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         keywords = [k.strip().lower() for k in keyword.split(',') if k.strip()]
         removed = []
@@ -264,7 +235,7 @@ def unsubscribe(keyword):
 def subscriptions():
     """List active keyword subscriptions."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         subs = await db.get_all_subscriptions()
         await db.close()
@@ -288,7 +259,7 @@ def subscriptions():
 def export(fmt, output, limit, keyword):
     """Export papers to BibTeX, Markdown, CSV, or JSON."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         papers = await db.get_recent_papers(limit=limit, keyword=keyword)
         await db.close()
@@ -330,19 +301,14 @@ def serve(host, port, open):
     if open:
         webbrowser.open(f"http://{host}:{port}")
 
-    # Need to set CWD to package dir for config.yaml
-    config_path = _find_config()
-    if config_path:
-        os.chdir(Path(config_path).parent)
-
-    uvicorn.run("main:app", host=host, port=port, log_level="info")
+    uvicorn.run("arxivscribe.web.app:app", host=host, port=port, log_level="info")
 
 
 @cli.command()
 def stats():
     """Show database statistics."""
     async def _run():
-        config = _load_deps()
+        config = load_config()
         db = await _get_db(config)
         s = await db.get_global_stats()
         subs = await db.get_all_subscriptions()

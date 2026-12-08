@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "arxivscribe"
@@ -51,8 +51,12 @@ arxivscribe = "arxivscribe.cli:cli"
 include = ["arxivscribe*"]
 
 [tool.setuptools.package-data]
-"arxivscribe" = ["web/templates/**/*", "web/static/**/*"]
+"arxivscribe" = ["web/templates/*.html", "web/static/css/*.css", "web/static/js/*.js"]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-asyncio_mode = "auto"
+[tool.coverage.run]
+source = ["arxivscribe"]
+omit = ["*/tests/*", "*/venv/*", "*/__pycache__/*"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
