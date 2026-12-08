@@ -1,6 +1,5 @@
 """ArxivScribe CLI — fetch, search, and manage arXiv papers from the terminal."""
 import asyncio
-import os
 from pathlib import Path
 
 import click
@@ -11,6 +10,7 @@ from rich.text import Text
 from rich import box
 
 from arxivscribe.config import load_config
+from arxivscribe.llm.summarizer import Summarizer
 
 console = Console()
 
@@ -29,31 +29,6 @@ async def _get_fetcher(config):
         max_results_per_category=arxiv_cfg.get('max_results_per_category', 50),
         rate_limit_seconds=arxiv_cfg.get('rate_limit_seconds', 3.0)
     )
-
-
-async def _get_summarizer(config):
-    from arxivscribe.llm.summarizer import Summarizer
-    llm_cfg = config.get('llm', {})
-    provider = llm_cfg.get('provider', 'openai')
-
-    # Try multiple API key sources
-    api_key = None
-    for env_var in [f"{provider.upper()}_API_KEY", "OPENAI_API_KEY"]:
-        api_key = os.getenv(env_var)
-        if api_key:
-            break
-
-    if not api_key:
-        return None
-
-    try:
-        return Summarizer(
-            provider=provider, api_key=api_key,
-            model=llm_cfg.get('model'),
-            max_concurrent=llm_cfg.get('max_concurrent', 5)
-        )
-    except Exception:
-        return None
 
 
 @click.group()
@@ -110,13 +85,13 @@ def fetch(categories, keywords, limit, no_summarize):
 
         # Summarize
         if not no_summarize:
-            summarizer = await _get_summarizer(config)
+            summarizer = Summarizer.from_config(config)
             if summarizer:
                 with console.status("[bold blue]Generating AI summaries..."):
                     papers = await summarizer.batch_summarize(papers)
                 console.print(f"[green]Summarized {len(papers)} papers[/green]")
             else:
-                console.print("[dim]No API key — skipping summaries (set OPENAI_API_KEY for AI summaries)[/dim]")
+                console.print("[dim]Summaries skipped: configure credentials for your selected provider or use local Ollama[/dim]")
 
         # Store
         stored = 0
@@ -154,7 +129,7 @@ def search(query, count, summarize):
             return
 
         if summarize:
-            summarizer = await _get_summarizer(config)
+            summarizer = Summarizer.from_config(config)
             if summarizer:
                 with console.status("[bold blue]Generating summaries..."):
                     papers = await summarizer.batch_summarize(papers)

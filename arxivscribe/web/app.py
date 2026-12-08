@@ -41,18 +41,9 @@ async def lifespan(app: FastAPI):
     )
 
     # Summarizer
-    llm_cfg = config.get('llm', {})
-    provider = llm_cfg.get('provider', 'openai')
-    api_key = os.getenv(f"{provider.upper()}_API_KEY") or os.getenv("OPENAI_API_KEY")
-    summarizer = Summarizer(
-        provider=provider,
-        api_key=api_key,
-        model=llm_cfg.get('model'),
-        max_concurrent=llm_cfg.get('max_concurrent', 5)
-    ) if api_key else None
-
+    summarizer = Summarizer.from_config(config)
     if not summarizer:
-        logger.warning("No API key found — summaries disabled. Set OPENAI_API_KEY in .env")
+        logger.info("Summaries disabled: the selected provider has no configured API key")
 
     categories = arxiv_cfg.get('categories', ['cs.LG', 'cs.AI'])
 
