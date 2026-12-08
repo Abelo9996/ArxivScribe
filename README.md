@@ -179,7 +179,7 @@ ArxivScribe/
 
 ## Contributing
 
-In a virtual environment, install the checkout with `python -m pip install -e ".[dev]"` and run `python -m pytest`. Tests use synthetic paper data and a local SQLite database. Include reproduction steps in a bug report and a regression test with a behavioral fix.
+In a virtual environment, install the checkout with `python -m pip install -e ".[dev]"` and run `python -m pytest`. Tests use synthetic paper data and a local SQLite database. Include reproduction steps in a bug report and a regression test with a behavioral fix. To also exercise the homepage controls in Chrome, install Chrome and `selenium`, then run `ARXIVSCRIBE_BROWSER_TEST=1 python -m pytest`. CI runs this browser check.
 
 ## License
 

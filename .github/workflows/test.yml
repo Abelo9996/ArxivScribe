@@ -13,8 +13,10 @@ jobs:
       - name: Build and install the wheel
         run: |
           python -m pip wheel --no-deps --wheel-dir dist .
-          python -m pip install "$(ls dist/*.whl)[dev]"
+          python -m pip install "$(ls dist/*.whl)[dev]" selenium
       - name: Run tests outside the checkout
+        env:
+          ARXIVSCRIBE_BROWSER_TEST: "1"
         working-directory: ${{ runner.temp }}
         run: python -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
 
