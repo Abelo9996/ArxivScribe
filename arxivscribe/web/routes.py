@@ -1,5 +1,5 @@
 """Web routes for ArxivScribe."""
-from fastapi import APIRouter, Request, Query
+from fastapi import APIRouter, HTTPException, Request, Query
 from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from typing import Optional, List
@@ -150,13 +150,18 @@ async def vote(paper_id: str, vote_type: str = Query(..., pattern="^(up|down)$")
 
 # --- Bookmarks ---
 
-@router.post("/api/bookmark/{paper_id}")
+@router.post("/api/bookmark/{paper_id:path}")
 async def add_bookmark(paper_id: str, collection: str = Query("Reading List"), notes: str = Query("")):
+    if not await _db.is_paper_stored(paper_id):
+        paper = await _fetcher.fetch_paper_by_id(paper_id)
+        if not paper or paper['id'] != paper_id:
+            raise HTTPException(status_code=502, detail="Could not retrieve this paper from arXiv.")
+        await _db.store_paper_local(paper)
     added = await _db.add_bookmark(paper_id, collection, notes)
     return {"status": "ok" if added else "exists"}
 
 
-@router.delete("/api/bookmark/{paper_id}")
+@router.delete("/api/bookmark/{paper_id:path}")
 async def remove_bookmark(paper_id: str, collection: str = Query("Reading List")):
     removed = await _db.remove_bookmark(paper_id, collection)
     return {"status": "ok" if removed else "not_found"}
