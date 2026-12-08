@@ -1,0 +1,17 @@
+"""A citation can report only the publication year present in its metadata."""
+import pytest
+
+from arxivscribe.export import export_bibtex
+
+
+@pytest.mark.parametrize("published", ["", None, "unavailable"])
+def test_bibtex_omits_an_unknown_year(published):
+    entry = export_bibtex([{"id": "1234.00001", "title": "Synthetic", "published": published}])
+    assert entry.startswith("@article{arxiv_1234_00001_undated,")
+    assert "year =" not in entry
+
+
+def test_bibtex_keeps_a_recorded_publication_year():
+    entry = export_bibtex([{"id": "1234.00002", "published": "2024-09-01T00:00:00Z"}])
+    assert entry.startswith("@article{arxiv_1234_00002_2024,")
+    assert "year = {2024}," in entry
