@@ -196,11 +196,14 @@ async def similar_papers(paper_id: str, count: int = Query(5, ge=1, le=20)):
 @router.get("/api/export")
 async def export_papers(
     fmt: str = Query("bibtex", pattern="^(bibtex|markdown|csv|json)$"),
-    limit: int = Query(100, ge=1, le=1000),
+    limit: Optional[int] = Query(None, ge=1, le=1000, description="Defaults to the full collection or 100 recent papers"),
     keyword: Optional[str] = None,
     collection: Optional[str] = None,
 ):
-    papers = await _db.get_bookmarks(collection) if collection else await _db.get_recent_papers(limit=limit, keyword=keyword)
+    if collection:
+        papers = await _db.get_bookmarks(collection, keyword=keyword, limit=limit)
+    else:
+        papers = await _db.get_recent_papers(limit=limit or 100, keyword=keyword)
     if not papers:
         return PlainTextResponse("No papers to export", status_code=404)
     exporters = {
