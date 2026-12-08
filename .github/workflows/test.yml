@@ -17,3 +17,17 @@ jobs:
       - name: Run tests outside the checkout
         working-directory: ${{ runner.temp }}
         run: python -m pytest --import-mode=importlib "$GITHUB_WORKSPACE/tests"
+
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Start without credentials and verify persistence
+        run: |
+          docker compose up --build -d
+          curl --fail --silent --show-error --retry 20 --retry-connrefused http://127.0.0.1:8000/ | grep -F '<title>ArxivScribe</title>'
+          docker compose exec -T arxivscribe arxivscribe subscribe fixture
+          docker compose up -d --force-recreate
+          curl --fail --silent --show-error --retry 20 --retry-connrefused http://127.0.0.1:8000/api/subscriptions | python -c 'import json, sys; assert json.load(sys.stdin)["subscriptions"] == ["fixture"]'
+      - if: always()
+        run: docker compose logs && docker compose down
