@@ -1,6 +1,7 @@
 """LLM-based paper summarizer with concurrent processing."""
 import asyncio
 import logging
+import os
 from typing import Optional, List
 
 from arxivscribe.llm.prompts import SUMMARY_PROMPT, KEYWORD_EXTRACTION_PROMPT
@@ -46,6 +47,17 @@ class Summarizer:
             raise ValueError(f"Unsupported provider: {provider}. Use: openai, huggingface, ollama")
 
         logger.info(f"Initialized summarizer: provider={provider}, model={self.provider.model}")
+
+    @classmethod
+    def from_config(cls, config: dict):
+        """Construct the selected provider, or disable unconfigured hosted summaries."""
+        settings = config.get("llm", {})
+        provider = settings.get("provider", "openai").lower()
+        api_key = os.getenv(f"{provider.upper()}_API_KEY") if provider != "ollama" else None
+        if provider != "ollama" and not api_key:
+            return None
+        return cls(provider=provider, api_key=api_key, model=settings.get("model"),
+                   max_concurrent=settings.get("max_concurrent", 5))
 
     async def summarize(self, paper: dict) -> str:
         """Generate a TLDR summary for a paper."""
