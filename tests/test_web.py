@@ -1,18 +1,29 @@
 """Exercise the web entry point with an empty working directory and no credentials."""
+from contextlib import contextmanager
+import json
 import os
+import sqlite3
 import shutil
 import subprocess
 import sys
 import time
-from urllib.request import urlopen
+from urllib.error import HTTPError
+from urllib.parse import quote
+from urllib.request import Request, urlopen
+
+import pytest
 
 
-def test_installed_web_app(tmp_path):
+@contextmanager
+def installed_server(tmp_path, fixture_path=None, subscribe=False):
     cli = shutil.which("arxivscribe", path=os.path.dirname(sys.executable))
     assert cli, "Install the project before running the tests"
     env = {k: v for k, v in os.environ.items()
            if k not in {"OPENAI_API_KEY", "HUGGINGFACE_API_KEY", "SMTP_USER", "SMTP_PASS", "PYTHONPATH"}}
-    subprocess.run([cli, "subscribe", "attention"], cwd=tmp_path, env=env, check=True)
+    if fixture_path:
+        env["PYTHONPATH"] = str(fixture_path)
+    if subscribe:
+        subprocess.run([cli, "subscribe", "attention"], cwd=tmp_path, env=env, check=True)
     # Let the OS select a free port. Uvicorn writes its actual address on startup.
     log = tmp_path / "server.log"
     with log.open("w") as stream:
@@ -29,6 +40,14 @@ def test_installed_web_app(tmp_path):
             time.sleep(0.1)
         else:
             raise AssertionError(log.read_text())
+        yield address
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
+
+
+def test_installed_web_app(tmp_path):
+    with installed_server(tmp_path, subscribe=True) as address:
         with urlopen(address, timeout=5) as response:
             page = response.read().decode()
         assert "<title>ArxivScribe</title>" in page
@@ -36,6 +55,51 @@ def test_installed_web_app(tmp_path):
         for path in ("/static/css/style.css", "/static/js/app.js"):
             with urlopen(address + path, timeout=5) as response:
                 assert response.status == 200 and response.read()
-    finally:
-        server.terminate()
-        server.wait(timeout=10)
+
+
+def test_bookmark_live_results(tmp_path):
+    # Supply just the remote lookup. The installed app still uses real SQLite and HTTP.
+    fixture = tmp_path / "feed"
+    fixture.mkdir()
+    (fixture / "sitecustomize.py").write_text(
+        'from arxivscribe.arxiv.fetcher import ArxivFetcher\n'
+        'async def by_id(self, paper_id):\n'
+        '    if paper_id in ("9999.00001v1", "math/9900001v1"):\n'
+        '        return {"id": paper_id, "title": "Synthetic rainfall"}\n'
+        '    if paper_id == "9999.00002v1":\n'
+        '        return {"id": "9999.00003v1", "title": "Different result"}\n'
+        'ArxivFetcher.fetch_paper_by_id = by_id\n'
+    )
+
+    def api(path, method="GET"):
+        with urlopen(Request(address + path, method=method), timeout=5) as response:
+            return json.load(response)
+
+    modern, legacy = "9999.00001v1", "math/9900001v1"
+    with installed_server(tmp_path, fixture) as address:
+        # Older versions could create a bookmark without its paper. A retry repairs it.
+        with sqlite3.connect(tmp_path / "arxivscribe.db") as con:
+            con.execute("INSERT INTO bookmarks (paper_id) VALUES (?)", (modern,))
+        assert api("/api/collections")["collections"] == []
+        assert api("/api/bookmark/" + modern, "POST")["status"] == "exists"
+        legacy_url = "/api/bookmark/" + quote(legacy, safe="")
+        assert api(legacy_url, "POST")["status"] == "ok"
+        for missing in ("9999.00002v1", "9999.00004v1"):
+            with pytest.raises(HTTPError) as error:
+                api("/api/bookmark/" + missing, "POST")
+            assert error.value.code == 502
+        assert api("/api/collections")["collections"] == [{"name": "Reading List", "count": 2}]
+
+    # Stored papers and repeat saves must remain usable after restart, with no remote lookup.
+    (fixture / "sitecustomize.py").write_text(
+        'from arxivscribe.arxiv.fetcher import ArxivFetcher\n'
+        'async def offline(*args): raise AssertionError("unexpected network lookup")\n'
+        'ArxivFetcher.fetch_paper_by_id = offline\n'
+    )
+    with installed_server(tmp_path, fixture) as address:
+        saved = api("/api/export?fmt=json&collection=Reading%20List")
+        assert {row["arxiv_id"] for row in saved} == {modern, legacy}
+        assert all(row["title"] == "Synthetic rainfall" for row in saved)
+        assert api(legacy_url, "POST")["status"] == "exists"
+        assert api(legacy_url, "DELETE")["status"] == "ok"
+        assert [row["id"] for row in api("/api/bookmarks")["bookmarks"]] == [modern]

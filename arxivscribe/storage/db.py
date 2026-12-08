@@ -329,7 +329,9 @@ class DatabaseManager:
     async def get_collections(self) -> List[dict]:
         conn = await self._get_conn()
         cursor = await conn.execute("""
-            SELECT collection, COUNT(*) as count FROM bookmarks GROUP BY collection ORDER BY collection
+            SELECT b.collection, COUNT(*) FROM bookmarks b
+            JOIN papers p ON b.paper_id = p.id
+            GROUP BY b.collection ORDER BY b.collection
         """)
         return [{'name': row[0], 'count': row[1]} for row in await cursor.fetchall()]
 
