@@ -302,20 +302,29 @@ class DatabaseManager:
         await conn.commit()
         return cursor.rowcount > 0
 
-    async def get_bookmarks(self, collection: str = None) -> List[dict]:
+    async def get_bookmarks(
+        self, collection: Optional[str] = None, *, keyword: Optional[str] = None,
+        limit: Optional[int] = None,
+    ) -> List[dict]:
         conn = await self._get_conn()
+        query = """
+            SELECT p.*, b.collection, b.notes, b.created_at as bookmarked_at
+            FROM bookmarks b JOIN papers p ON b.paper_id = p.id
+        """
+        conditions, params = [], []
         if collection:
-            cursor = await conn.execute("""
-                SELECT p.*, b.collection, b.notes, b.created_at as bookmarked_at
-                FROM bookmarks b JOIN papers p ON b.paper_id = p.id
-                WHERE b.collection = ? ORDER BY b.created_at DESC
-            """, (collection,))
-        else:
-            cursor = await conn.execute("""
-                SELECT p.*, b.collection, b.notes, b.created_at as bookmarked_at
-                FROM bookmarks b JOIN papers p ON b.paper_id = p.id
-                ORDER BY b.created_at DESC
-            """)
+            conditions.append("b.collection = ?")
+            params.append(collection)
+        if keyword:
+            conditions.append("(p.title LIKE ? OR p.abstract LIKE ? OR p.matched_keywords LIKE ?)")
+            params.extend([f"%{keyword}%"] * 3)
+        if conditions:
+            query += " WHERE " + " AND ".join(conditions)
+        query += " ORDER BY b.created_at DESC, b.id DESC"
+        if limit is not None:
+            query += " LIMIT ?"
+            params.append(limit)
+        cursor = await conn.execute(query, params)
         rows = await cursor.fetchall()
         results = []
         for row in rows:

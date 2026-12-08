@@ -135,3 +135,33 @@ def test_initial_paper_actions(tmp_path):
             wait.until(lambda b: b.find_element(By.CSS_SELECTOR, "#papers .vote-score").text == "2")
             browser.find_element(By.CSS_SELECTOR, ".tab[data-tab='bookmarks']").click()
             wait.until(EC.text_to_be_present_in_element((By.ID, "bookmarks-list"), "Synthetic rainfall"))
+
+
+def test_collection_export_filters_before_limiting(tmp_path):
+    with installed_server(tmp_path) as address:
+        with sqlite3.connect(tmp_path / "arxivscribe.db") as con:
+            records = [
+                ("a", "Cobalt spectra", "", "", "Shelf"),
+                ("b", "Mineral survey", "", "cobalt", "Shelf"),
+                ("c", "Soil survey", "Cobalt in soil", "", "Shelf"),
+                ("d", "Quartz", "", "", "Shelf"),
+                ("e", "Cobalt outside shelf", "", "", "Other"),
+            ]
+            records.extend((f"f{i}", "Quartz", "", "", "Shelf") for i in range(100))
+            for index, (pid, title, abstract, keywords, collection) in enumerate(records):
+                con.execute("INSERT INTO papers (id, title, abstract, matched_keywords) VALUES (?, ?, ?, ?)",
+                            (pid, title, abstract, keywords))
+                con.execute("INSERT INTO bookmarks (paper_id, collection, created_at) VALUES (?, ?, ?)",
+                            (pid, collection, f"2026-01-01T00:{index // 60:02d}:{index % 60:02d}"))
+
+        def ids(params):
+            with urlopen(address + "/api/export?fmt=json&" + params, timeout=5) as response:
+                return [paper["arxiv_id"] for paper in json.load(response)]
+
+        assert ids("collection=Shelf&keyword=cobalt&limit=2") == ["c", "b"]
+        assert len(ids("collection=Shelf&limit=1")) == 1
+        assert len(ids("collection=Shelf")) == 104
+        assert len(ids("")) == 100
+        with pytest.raises(HTTPError) as exc:
+            ids("collection=Shelf&keyword=absent")
+        assert exc.value.code == 404
