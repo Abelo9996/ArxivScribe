@@ -189,6 +189,10 @@ function renderPapers(papers, container, opts = {}) {
         </article>`;
     }).join('');
 
+    bindPaperActions(el);
+}
+
+function bindPaperActions(el) {
     el.querySelectorAll('.vote-btn').forEach(btn => btn.addEventListener('click', () => vote(btn.dataset.id, btn.dataset.type, btn)));
     el.querySelectorAll('.bookmark-btn').forEach(btn => btn.addEventListener('click', () => bookmark(btn.dataset.id, btn)));
     el.querySelectorAll('.similar-btn').forEach(btn => btn.addEventListener('click', () => showSimilar(btn.dataset.id)));
@@ -351,4 +355,5 @@ async function updateStats() {
 }
 
 // --- Init ---
+bindPaperActions($('#papers'));
 updateStats();

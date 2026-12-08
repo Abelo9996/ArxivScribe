@@ -103,3 +103,35 @@ def test_bookmark_live_results(tmp_path):
         assert api(legacy_url, "POST")["status"] == "exists"
         assert api(legacy_url, "DELETE")["status"] == "ok"
         assert [row["id"] for row in api("/api/bookmarks")["bookmarks"]] == [modern]
+
+
+@pytest.mark.skipif(os.getenv("ARXIVSCRIBE_BROWSER_TEST") != "1", reason="opt-in Chrome test")
+def test_initial_paper_actions(tmp_path):
+    from selenium import webdriver
+    from selenium.webdriver.common.by import By
+    from selenium.webdriver.support import expected_conditions as EC
+    from selenium.webdriver.support.ui import Select, WebDriverWait
+
+    with installed_server(tmp_path) as address:
+        with sqlite3.connect(tmp_path / "arxivscribe.db") as con:
+            con.execute("INSERT INTO papers (id, title) VALUES (?, ?)", ("9999.00001v1", "Synthetic rainfall"))
+        options = webdriver.ChromeOptions()
+        options.add_argument("--headless=new")
+        with webdriver.Chrome(options=options) as browser:
+            browser.get(address)
+            wait = WebDriverWait(browser, 10)
+            card = browser.find_element(By.CSS_SELECTOR, "#papers .paper-card")
+            card.find_element(By.CLASS_NAME, "vote-up").click()
+            wait.until(lambda _: card.find_element(By.CLASS_NAME, "vote-score").text == "1")
+            card.find_element(By.CLASS_NAME, "bookmark-btn").click()
+            wait.until(lambda _: "Saved" in card.find_element(By.CLASS_NAME, "bookmark-btn").text)
+            card.find_element(By.CLASS_NAME, "similar-btn").click()
+            wait.until(EC.visibility_of_element_located((By.ID, "similar-modal")))
+            browser.find_element(By.ID, "modal-close").click()
+
+            Select(browser.find_element(By.ID, "sort-select")).select_by_value("title")
+            wait.until(EC.staleness_of(card))
+            browser.find_element(By.CSS_SELECTOR, "#papers .vote-up").click()
+            wait.until(lambda b: b.find_element(By.CSS_SELECTOR, "#papers .vote-score").text == "2")
+            browser.find_element(By.CSS_SELECTOR, ".tab[data-tab='bookmarks']").click()
+            wait.until(EC.text_to_be_present_in_element((By.ID, "bookmarks-list"), "Synthetic rainfall"))
