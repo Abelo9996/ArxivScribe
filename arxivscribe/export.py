@@ -17,7 +17,8 @@ def export_bibtex(papers: List[dict]) -> str:
         authors = " and ".join(authors_raw) if authors_raw else "Unknown"
 
         title = paper.get('title', 'Untitled')
-        year = paper.get('published', '')[:4] or '2024'
+        match = re.match(r"([0-9]{4})\b", paper.get('published') or '')
+        year = match.group(1) if match else None
         url = paper.get('url', '')
         abstract = paper.get('abstract', '')
 
@@ -25,13 +26,14 @@ def export_bibtex(papers: List[dict]) -> str:
         title = title.replace('{', '\\{').replace('}', '\\}')
         abstract = abstract.replace('{', '\\{').replace('}', '\\}')
 
-        key = f"arxiv_{arxiv_id}_{year}" if arxiv_id else f"paper_{year}"
+        key_prefix = f"arxiv_{arxiv_id}" if arxiv_id else "paper"
+        key = f"{key_prefix}_{year or 'undated'}"
+        year_field = f"  year = {{{year}}},\n" if year else ""
 
         entry = f"""@article{{{key},
   title = {{{title}}},
   author = {{{authors}}},
-  year = {{{year}}},
-  url = {{{url}}},
+{year_field}  url = {{{url}}},
   eprint = {{{paper.get('id', '')}}},
   archivePrefix = {{arXiv}},
   primaryClass = {{{paper.get('primary_category', '')}}},
