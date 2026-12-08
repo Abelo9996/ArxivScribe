@@ -33,11 +33,12 @@ body {
     line-height: 1.5; min-height: 100vh;
 }
 
-/* Header */
-header {
+/* Keep the navigation visible with the header when reading a long feed. */
+.site-header { position: sticky; top: 0; z-index: 100; }
+.masthead {
     display: flex; justify-content: space-between; align-items: center;
     padding: 12px 24px; border-bottom: 1px solid var(--border);
-    background: var(--bg-card); position: sticky; top: 0; z-index: 100;
+    background: var(--bg-card);
 }
 .header-left { display: flex; align-items: baseline; gap: 12px; }
 .header-left h1 { font-size: 1.3rem; }
@@ -208,7 +209,7 @@ mark.kw-highlight { background: rgba(63,185,80,0.2); color: var(--green); border
 
 /* Mobile */
 @media (max-width: 600px) {
-    header { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+    .masthead { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
     .header-left h1 { font-size: 1.1rem; }
     .tab { padding: 8px 14px; font-size: 0.85rem; }
     .paper-card { padding: 10px; gap: 8px; }
