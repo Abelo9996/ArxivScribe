@@ -43,11 +43,13 @@ python -m pip install .
 python main.py
 ```
 
-### Option 3: Docker
+### Run from a checkout with Docker Compose
 
 ```bash
-docker-compose up -d
+docker compose up --build -d
 ```
+
+Open **http://127.0.0.1:8000**. Compose stores the database and log in `./data` and reads the checkout's `config.yaml`. With the service running, use `docker compose exec arxivscribe arxivscribe stats` to inspect the same database. Stop it with `docker compose down`.
 
 ## Configuration
 

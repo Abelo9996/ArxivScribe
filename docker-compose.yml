@@ -1,17 +1,14 @@
-version: '3.8'
-
 services:
   arxivscribe:
     build: .
-    container_name: arxivscribe
     restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
     volumes:
       - ./data:/data
-      - ./config.yaml:/app/config.yaml:ro
-      - ./arxivscribe.log:/app/arxivscribe.log
+      - ./config.yaml:/data/config.yaml:ro
     environment:
-      - DISCORD_BOT_TOKEN=${DISCORD_BOT_TOKEN}
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - HUGGINGFACE_API_KEY=${HUGGINGFACE_API_KEY}
-    env_file:
-      - .env
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      HUGGINGFACE_API_KEY: ${HUGGINGFACE_API_KEY:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
