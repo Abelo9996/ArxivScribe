@@ -2,9 +2,9 @@
 
 [![GitHub stars](https://img.shields.io/github/stars/Abelo9996/ArxivScribe?style=social)](https://github.com/Abelo9996/ArxivScribe)
 
-**AI-powered arXiv paper digests — fetch, summarize, search, and organize research papers.**
+**Turn the arXiv feed into your reading list.** Follow a topic, skim new abstracts or summaries, and export the papers worth keeping.
 
-ArxivScribe is a local-first research tool that monitors arXiv, generates AI summaries, and helps you stay on top of the papers that matter. Runs as a web app on your machine or from the CLI. The reading list and subscriptions live in a local SQLite database. Fetch and search contact arXiv. If you enable hosted summaries, paper titles and abstracts go to the selected provider. Email digests send selected papers and recipient addresses through your SMTP service.
+Use the local web app or the CLI. The reading list and subscriptions live in a local SQLite database. Fetch and search contact arXiv. If you enable hosted summaries, paper titles and abstracts go to the selected provider. Email digests send selected papers and recipient addresses through your SMTP service.
 
 ## Features
 
