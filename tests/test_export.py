@@ -25,3 +25,8 @@ def test_bibtex_preserves_long_abstract_with_literal_braces():
     ])
     assert "a" * 499 + r"\{cobalt\} sample" in entries
     assert "@article{arxiv_2_undated," in entries
+
+
+def test_bibtex_preserves_a_literal_and_in_one_author():
+    entry = export_bibtex([{"authors": ["Research and Data Group", "A One", "Brandon Sand"]}])
+    assert "author = {{Research and Data Group} and A One and Brandon Sand}" in entry
