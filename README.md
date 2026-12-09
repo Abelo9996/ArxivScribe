@@ -116,6 +116,16 @@ arxivscribe serve --port 8000
 arxivscribe stats
 ```
 
+### Try a citation from one collection
+
+The [sample BibTeX export](examples/named-collection/field-notes.bib) contains *Counting Quartz Grains*, a fictional paper by River and Stone Group. Its citation key is `arxiv_sample-quartz_2026`. A second paper belongs to a different collection and is left out.
+
+From an installed checkout, run the [example](examples/named-collection/export_sample.py) to seed two temporary collections and print the entry through the same export command used above.
+
+```sh
+python examples/named-collection/export_sample.py
+```
+
 ## Email Digests
 
 Set up automatic email digests from the **Email Digests** tab in the web UI:
