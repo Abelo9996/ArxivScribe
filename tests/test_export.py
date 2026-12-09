@@ -15,3 +15,13 @@ def test_bibtex_keeps_a_recorded_publication_year():
     entry = export_bibtex([{"id": "1234.00002", "published": "2024-09-01T00:00:00Z"}])
     assert entry.startswith("@article{arxiv_1234_00002_2024,")
     assert "year = {2024}," in entry
+
+
+def test_bibtex_preserves_long_abstract_with_literal_braces():
+    abstract = "a" * 499 + "{cobalt} sample"
+    entries = export_bibtex([
+        {"id": "1", "abstract": abstract},
+        {"id": "2", "abstract": "Second paper"},
+    ])
+    assert "a" * 499 + r"\{cobalt\} sample" in entries
+    assert "@article{arxiv_2_undated," in entries
