@@ -14,7 +14,14 @@ def export_bibtex(papers: List[dict]) -> str:
         authors_raw = paper.get('authors', [])
         if isinstance(authors_raw, str):
             authors_raw = [a.strip() for a in authors_raw.split(',')]
-        authors = " and ".join(authors_raw) if authors_raw else "Unknown"
+        # A standalone "and" separates authors in BibTeX unless it is braced.
+        names = []
+        for name in authors_raw:
+            name = name.replace("{", r"\{").replace("}", r"\}")
+            if re.search(r"(?<!\S)and(?!\S)", name, flags=re.IGNORECASE):
+                name = "{" + name + "}"
+            names.append(name)
+        authors = " and ".join(names) or "Unknown"
 
         title = paper.get('title', 'Untitled')
         match = re.match(r"([0-9]{4})\b", paper.get('published') or '')
