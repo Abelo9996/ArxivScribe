@@ -1,5 +1,6 @@
 """SQLite database manager for ArxivScribe — async via aiosqlite."""
 import aiosqlite
+import json
 import logging
 from datetime import datetime, timedelta
 from typing import List, Optional, Tuple
@@ -45,7 +46,8 @@ class DatabaseManager:
                 summary TEXT,
                 matched_keywords TEXT,
                 score INTEGER DEFAULT 0,
-                fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                authors_json TEXT
             );
 
             CREATE TABLE IF NOT EXISTS metadata (
@@ -83,7 +85,17 @@ class DatabaseManager:
             CREATE INDEX IF NOT EXISTS idx_bookmarks_paper ON bookmarks(paper_id);
             CREATE INDEX IF NOT EXISTS idx_bookmarks_collection ON bookmarks(collection);
         """)
-        await conn.commit()
+        # Older databases only stored a comma-separated display string. Keep it for
+        # legacy readers and add a lossless list for papers saved from now on.
+        await conn.execute("BEGIN IMMEDIATE")
+        try:
+            columns = await conn.execute("PRAGMA table_info(papers)")
+            if "authors_json" not in {row["name"] for row in await columns.fetchall()}:
+                await conn.execute("ALTER TABLE papers ADD COLUMN authors_json TEXT")
+            await conn.commit()
+        except BaseException:
+            await conn.rollback()
+            raise
         logger.info("Database initialized")
 
     # --- Subscriptions ---
@@ -133,14 +145,15 @@ class DatabaseManager:
         conn = await self._get_conn()
         await conn.execute("""
             INSERT OR IGNORE INTO papers
-            (id, title, abstract, authors, published, categories, primary_category, url, pdf_url, summary, matched_keywords)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (id, title, abstract, authors, published, categories, primary_category, url, pdf_url, summary, matched_keywords, authors_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             paper['id'], paper['title'], paper.get('abstract', ''),
             ','.join(paper.get('authors', [])), paper.get('published', ''),
             ','.join(paper.get('categories', [])), paper.get('primary_category', ''),
             paper.get('url', ''), paper.get('pdf_url', ''),
-            paper.get('summary', ''), paper.get('matched_keywords', '')
+            paper.get('summary', ''), paper.get('matched_keywords', ''),
+            json.dumps(paper.get('authors', []), ensure_ascii=False)
         ))
         await conn.commit()
 
@@ -233,7 +246,8 @@ class DatabaseManager:
     def _paper_from_row(self, row) -> dict:
         return {
             'id': row[0], 'title': row[1], 'abstract': row[2],
-            'authors': row[3].split(',') if row[3] else [],
+            'authors': (json.loads(row['authors_json']) if row['authors_json'] is not None
+                        else row['authors'].split(',') if row['authors'] else []),
             'published': row[4], 'categories': row[5].split(',') if row[5] else [],
             'primary_category': row[6], 'url': row[7], 'pdf_url': row[8],
             'summary': row[9], 'matched_keywords': row[10].split(',') if row[10] else [],
@@ -329,9 +343,9 @@ class DatabaseManager:
         results = []
         for row in rows:
             paper = self._paper_from_row(row)
-            paper['collection'] = row[13] if len(row) > 13 else 'Reading List'
-            paper['notes'] = row[14] if len(row) > 14 else ''
-            paper['bookmarked_at'] = row[15] if len(row) > 15 else ''
+            paper['collection'] = row['collection']
+            paper['notes'] = row['notes']
+            paper['bookmarked_at'] = row['bookmarked_at']
             results.append(paper)
         return results
 
