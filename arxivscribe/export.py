@@ -37,7 +37,7 @@ def export_bibtex(papers: List[dict]) -> str:
   eprint = {{{paper.get('id', '')}}},
   archivePrefix = {{arXiv}},
   primaryClass = {{{paper.get('primary_category', '')}}},
-  abstract = {{{abstract[:500]}}}
+  abstract = {{{abstract}}}
 }}"""
         entries.append(entry)
 
