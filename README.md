@@ -102,6 +102,9 @@ arxivscribe list --sort votes --limit 20
 # Export to BibTeX
 arxivscribe export --format bibtex --output papers.bib
 
+# Export just the papers you bookmarked in a named collection
+arxivscribe export --collection "Reading list" --format bibtex --output reading-list.bib
+
 # Manage subscriptions
 arxivscribe subscribe "diffusion,RLHF"
 arxivscribe subscriptions
