@@ -229,15 +229,21 @@ def subscriptions():
 @cli.command()
 @click.option('--format', '-f', 'fmt', type=click.Choice(['bibtex', 'markdown', 'csv', 'json']), default='bibtex')
 @click.option('--output', '-o', help='Output file (default: stdout)')
-@click.option('--limit', '-l', default=100)
+@click.option('--limit', '-l', type=int, help='Maximum papers (default: full collection or 100 recent papers)')
 @click.option('--keyword', '-k', help='Filter by keyword')
-def export(fmt, output, limit, keyword):
+@click.option('--collection', '-c', help='Export only bookmarks from this collection')
+def export(fmt, output, limit, keyword, collection):
     """Export papers to BibTeX, Markdown, CSV, or JSON."""
     async def _run():
         config = load_config()
         db = await _get_db(config)
-        papers = await db.get_recent_papers(limit=limit, keyword=keyword)
-        await db.close()
+        try:
+            if collection:
+                papers = await db.get_bookmarks(collection, keyword=keyword, limit=limit)
+            else:
+                papers = await db.get_recent_papers(limit=100 if limit is None else limit, keyword=keyword)
+        finally:
+            await db.close()
 
         if not papers:
             console.print("[yellow]No papers to export.[/yellow]")
