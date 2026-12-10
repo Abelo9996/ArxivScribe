@@ -25,3 +25,14 @@ def test_export_named_collection(tmp_path, monkeypatch):
                                  "--format", "json", "--output", "shelf.json"])
     assert result.exit_code == 0, result.output
     assert [p["arxiv_id"] for p in json.loads((tmp_path / "shelf.json").read_text())] == ["a"]
+
+
+def test_export_rejects_nonpositive_limit_before_writing(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    output = tmp_path / "citations.bib"
+    output.write_text("existing export")
+    for value in ("0", "-1"):
+        result = CliRunner().invoke(cli, ["export", "--limit", value, "--output", str(output)])
+        assert result.exit_code == 2
+        assert "--limit" in result.output
+        assert output.read_text() == "existing export"
