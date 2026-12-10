@@ -229,7 +229,7 @@ def subscriptions():
 @cli.command()
 @click.option('--format', '-f', 'fmt', type=click.Choice(['bibtex', 'markdown', 'csv', 'json']), default='bibtex')
 @click.option('--output', '-o', help='Output file (default: stdout)')
-@click.option('--limit', '-l', type=int, help='Maximum papers (default: full collection or 100 recent papers)')
+@click.option('--limit', '-l', type=click.IntRange(min=1), help='Maximum papers (default: full collection or 100 recent papers)')
 @click.option('--keyword', '-k', help='Filter by keyword')
 @click.option('--collection', '-c', help='Export only bookmarks from this collection')
 def export(fmt, output, limit, keyword, collection):
