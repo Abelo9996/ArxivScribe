@@ -216,6 +216,9 @@ async function vote(paperId, type, btn) {
 }
 
 // --- Bookmarks ---
+let selectedBookmarkCollection = null;
+let bookmarkRequest = 0;
+
 async function bookmark(paperId, btn) {
     try {
         await api(`/api/bookmark/${encodeURIComponent(paperId)}`, { method: 'POST' });
@@ -225,16 +228,30 @@ async function bookmark(paperId, btn) {
 }
 
 async function loadBookmarks(collection = null) {
+    const request = ++bookmarkRequest;
+    const exportButton = $('#btn-export-bookmarks');
+    exportButton.disabled = true;
     try {
         const params = collection ? `?collection=${encodeURIComponent(collection)}` : '';
         const data = await api(`/api/bookmarks${params}`);
+        if (request !== bookmarkRequest) return;
+        selectedBookmarkCollection = collection;
         renderPapers(data.bookmarks, '#bookmarks-list');
         const bar = $('#collections-bar');
-        bar.innerHTML = (data.collections || []).map(c =>
-            `<button class="collection-btn${c.name === collection ? ' active' : ''}" data-collection="${esc(c.name)}">${esc(c.name)} (${c.count})</button>`
-        ).join('');
-        bar.querySelectorAll('.collection-btn').forEach(btn =>
-            btn.addEventListener('click', () => loadBookmarks(btn.dataset.collection)));
+        const restoreFocus = bar.contains(document.activeElement);
+        bar.replaceChildren();
+        for (const item of data.collections || []) {
+            const button = document.createElement('button');
+            button.className = 'collection-btn';
+            button.dataset.collection = item.name;
+            button.classList.toggle('active', item.name === collection);
+            button.setAttribute('aria-pressed', item.name === collection);
+            button.textContent = `${item.name} (${item.count})`;
+            button.addEventListener('click', () => loadBookmarks(item.name));
+            bar.append(button);
+            if (restoreFocus && item.name === collection) button.focus();
+        }
+        exportButton.disabled = !data.bookmarks.length;
     } catch (e) { console.error('Bookmarks failed:', e); }
 }
 
@@ -274,7 +291,11 @@ $('#btn-export').addEventListener('click', () => {
     window.open(`/api/export?fmt=${fmt}&limit=200`, '_blank');
 });
 const bmExportBtn = $('#btn-export-bookmarks');
-if (bmExportBtn) bmExportBtn.addEventListener('click', () => window.open('/api/export?fmt=bibtex&collection=Reading%20List', '_blank'));
+if (bmExportBtn) bmExportBtn.addEventListener('click', () => {
+    const params = new URLSearchParams({ fmt: 'bibtex', bookmarks: 'true' });
+    if (selectedBookmarkCollection) params.set('collection', selectedBookmarkCollection);
+    window.open(`/api/export?${params}`, '_blank');
+});
 
 // ==========================================
 // EMAIL DIGESTS
