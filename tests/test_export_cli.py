@@ -45,3 +45,27 @@ def test_export_rejects_nonpositive_limit_before_writing(tmp_path, monkeypatch):
         assert result.exit_code == 2
         assert "--limit" in result.output
         assert output.read_text() == "existing export"
+
+
+def test_csv_stdout_matches_file_and_reports_file_errors(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+
+    async def seed():
+        db = DatabaseManager()
+        await db.initialize()
+        await db.store_paper_local(dict(id="a", title="Testing", authors=["Example"], abstract="Test"))
+        await db.add_bookmark("a", "Shelf")
+        await db.close()
+
+    asyncio.run(seed())
+    runner = CliRunner()
+    args = ["export", "--collection", "Shelf", "--format", "csv"]
+    saved = runner.invoke(cli, [*args, "-o", "shelf.csv"])
+    stdout = runner.invoke(cli, args)
+    assert saved.exit_code == stdout.exit_code == 0
+    assert stdout.stdout_bytes == (tmp_path / "shelf.csv").read_bytes()
+
+    error = runner.invoke(cli, [*args, "-o", str(tmp_path)])
+    assert error.exit_code == 1
+    assert "Could not write export to" in error.output
+    assert "Traceback" not in error.output
