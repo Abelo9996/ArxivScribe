@@ -184,6 +184,12 @@ def test_collection_export_filters_before_limiting(tmp_path):
                 )
             with urlopen(endpoint + "bookmarks=true", timeout=5) as response:
                 assert response.headers["Content-Disposition"] == f'attachment; filename="reading-list.{extension}"'
+        with sqlite3.connect(tmp_path / "arxivscribe.db") as con:
+            con.execute("INSERT INTO bookmarks (paper_id, collection) VALUES (?, ?)",
+                        ("2601.00001", "CON"))
+        with urlopen(address + "/api/export?fmt=bibtex&collection=CON", timeout=5) as response:
+            assert response.headers["Content-Disposition"] == 'attachment; filename="collection-CON.bib"'
+            assert "@article{arxiv_2601_00001_undated," in response.read().decode()
         assert bib.count("title = {Same title}") == 2
         assert "abstract = {}" in bib
         assert "{None}" not in bib
