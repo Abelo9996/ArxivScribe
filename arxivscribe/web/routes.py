@@ -221,15 +221,17 @@ async def export_papers(
         'json': (export_json, 'application/json', 'papers.json'),
     }
     func, content_type, filename = exporters[fmt]
-    if collection and fmt == "bibtex":
+    fallback = filename
+    extension = filename.rsplit(".", 1)[1]
+    if collection:
         slug = re.sub(r"[^\w-]+", "-", collection).strip("-_")
         if slug:
-            filename = f"{slug[:100]}.bib"
-    elif bookmarks and fmt == "bibtex":
-        filename = "reading-list.bib"
+            filename = f"{slug[:100]}.{extension}"
+    elif bookmarks:
+        filename = f"reading-list.{extension}"
     disposition = f'attachment; filename="{filename}"'
     if not filename.isascii():
-        disposition = "attachment; filename=\"papers.bib\"; filename*=UTF-8''" + quote(filename, safe="")
+        disposition = f'attachment; filename="{fallback}"; filename*=UTF-8' + "''" + quote(filename, safe="")
     return PlainTextResponse(func(papers), media_type=content_type,
         headers={"Content-Disposition": disposition})
 

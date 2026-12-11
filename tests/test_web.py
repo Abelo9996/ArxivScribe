@@ -175,6 +175,15 @@ def test_collection_export_filters_before_limiting(tmp_path):
         for query, filename in (("bookmarks=true", "reading-list.bib"), ("", "papers.bib")):
             with urlopen(address + "/api/export?fmt=bibtex&" + query, timeout=5) as response:
                 assert response.headers["Content-Disposition"] == f'attachment; filename="{filename}"'
+        for fmt, extension in (("markdown", "md"), ("csv", "csv"), ("json", "json")):
+            endpoint = address + f"/api/export?fmt={fmt}&"
+            with urlopen(endpoint + "collection=" + quote("Étude & notes"), timeout=5) as response:
+                assert response.headers["Content-Disposition"] == (
+                    f'attachment; filename="papers.{extension}"; filename*=UTF-8'
+                    f"''%C3%89tude-notes.{extension}"
+                )
+            with urlopen(endpoint + "bookmarks=true", timeout=5) as response:
+                assert response.headers["Content-Disposition"] == f'attachment; filename="reading-list.{extension}"'
         assert bib.count("title = {Same title}") == 2
         assert "abstract = {}" in bib
         assert "{None}" not in bib
