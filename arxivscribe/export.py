@@ -56,7 +56,8 @@ def export_markdown(papers: List[dict]) -> str:
     lines = ["# ArxivScribe Paper Export", ""]
 
     for i, paper in enumerate(papers, 1):
-        title = paper.get('title', 'Untitled')
+        title = ' '.join((paper.get('title') or 'Untitled').split())
+        title = title.replace('\\', r'\\').replace('[', r'\[').replace(']', r'\]')
         url = paper.get('url', '')
         authors_raw = paper.get('authors', [])
         if isinstance(authors_raw, str):

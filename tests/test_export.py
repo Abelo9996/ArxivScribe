@@ -1,7 +1,7 @@
 """A citation can report only the publication year present in its metadata."""
 import pytest
 
-from arxivscribe.export import export_bibtex
+from arxivscribe.export import export_bibtex, export_markdown
 
 
 @pytest.mark.parametrize("published", ["", None, "unavailable"])
@@ -30,3 +30,8 @@ def test_bibtex_preserves_long_abstract_with_literal_braces():
 def test_bibtex_preserves_a_literal_and_in_one_author():
     entry = export_bibtex([{"authors": ["Research and Data Group", "A One", "Brandon Sand"]}])
     assert "author = {{Research and Data Group} and A One and Brandon Sand}" in entry
+
+
+def test_markdown_title_preserves_unpaired_brackets_and_wrapped_titles():
+    paper = {'title': 'Notes on [O III\n and page 3]', 'url': 'https://arxiv.org/abs/1706.03762'}
+    assert r'## 1. [Notes on \[O III and page 3\]](https://arxiv.org/abs/1706.03762)' in export_markdown([paper])
