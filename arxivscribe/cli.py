@@ -265,10 +265,9 @@ def export(fmt, output, limit, keyword, collection):
             except OSError as exc:
                 raise click.ClickException(f"Could not write export to {output}: {exc.strerror}") from exc
             console.print(f"[green]Exported {len(papers)} papers to {output}[/green]")
-        elif fmt == "csv":
-            click.echo(result.encode("utf-8"), nl=False)
         else:
-            click.echo(result)
+            # Write through the binary stream to keep redirected exports UTF-8.
+            click.echo(result.encode("utf-8"), nl=fmt != "csv")
 
     asyncio.run(_run())
 

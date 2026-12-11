@@ -1,6 +1,7 @@
 import asyncio
 import json
 
+import pytest
 from click.testing import CliRunner
 
 from arxivscribe.cli import cli
@@ -47,23 +48,26 @@ def test_export_rejects_nonpositive_limit_before_writing(tmp_path, monkeypatch):
         assert output.read_text() == "existing export"
 
 
-def test_csv_stdout_matches_file_and_reports_file_errors(tmp_path, monkeypatch):
+@pytest.mark.parametrize("fmt", ["bibtex", "markdown", "csv", "json"])
+def test_unicode_stdout_and_file_export(tmp_path, monkeypatch, fmt):
     monkeypatch.chdir(tmp_path)
 
     async def seed():
         db = DatabaseManager()
         await db.initialize()
-        await db.store_paper_local(dict(id="a", title="Testing", authors=["Example"], abstract="Test"))
+        await db.store_paper_local(dict(id="a", title="Équations", authors=["Garcia"], abstract="Test"))
         await db.add_bookmark("a", "Shelf")
         await db.close()
 
     asyncio.run(seed())
     runner = CliRunner()
-    args = ["export", "--collection", "Shelf", "--format", "csv"]
-    saved = runner.invoke(cli, [*args, "-o", "shelf.csv"])
+    args = ["export", "--collection", "Shelf", "--format", fmt]
+    saved = runner.invoke(cli, [*args, "-o", "shelf.out"])
     stdout = runner.invoke(cli, args)
     assert saved.exit_code == stdout.exit_code == 0
-    assert stdout.stdout_bytes == (tmp_path / "shelf.csv").read_bytes()
+    data = (tmp_path / "shelf.out").read_bytes()
+    assert "Équations".encode() in data
+    assert stdout.stdout_bytes == data + (b"" if fmt == "csv" else b"\n")
 
     error = runner.invoke(cli, [*args, "-o", str(tmp_path)])
     assert error.exit_code == 1
