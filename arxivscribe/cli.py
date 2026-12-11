@@ -260,7 +260,7 @@ def export(fmt, output, limit, keyword, collection):
         result = exporters[fmt](papers)
 
         if output:
-            Path(output).write_text(result, encoding='utf-8')
+            Path(output).write_bytes(result.encode('utf-8'))
             console.print(f"[green]Exported {len(papers)} papers to {output}[/green]")
         else:
             click.echo(result)
