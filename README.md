@@ -3,7 +3,12 @@
 
 arXiv reading list for researchers. Follow topics, save papers in named collections, and export citations as BibTeX from a local app or CLI.
 
-[See the BibTeX export format](examples/named-collection/field-notes.bib) · [Run the app](#quick-start)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/collection-export.png">
+  <img src="docs/workflow.gif" alt="ArxivScribe filters a reading list to the Transformer and BERT papers and exports those two BibTeX entries." width="880">
+</picture>
+
+[Open the exported BibTeX](examples/named-collection/transformers.bib) · [Run the app](#quick-start)
 
 Use the local web app or the CLI. The reading list and subscriptions live in a local SQLite database. Fetch and search contact arXiv. If you enable hosted summaries, paper titles and abstracts go to the selected provider. Email digests send selected papers and recipient addresses through your SMTP service.
 

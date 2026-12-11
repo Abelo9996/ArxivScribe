@@ -294,7 +294,7 @@ const bmExportBtn = $('#btn-export-bookmarks');
 if (bmExportBtn) bmExportBtn.addEventListener('click', () => {
     const params = new URLSearchParams({ fmt: 'bibtex', bookmarks: 'true' });
     if (selectedBookmarkCollection) params.set('collection', selectedBookmarkCollection);
-    window.open(`/api/export?${params}`, '_blank');
+    window.location.assign(`/api/export?${params}`);
 });
 
 // ==========================================
