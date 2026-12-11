@@ -246,7 +246,7 @@ def export(fmt, output, limit, keyword, collection):
             await db.close()
 
         if not papers:
-            console.print("[yellow]No papers to export.[/yellow]")
+            click.echo("No papers to export.", err=True)
             return
 
         from arxivscribe.export import export_bibtex, export_markdown, export_csv, export_json
@@ -260,8 +260,13 @@ def export(fmt, output, limit, keyword, collection):
         result = exporters[fmt](papers)
 
         if output:
-            Path(output).write_bytes(result.encode('utf-8'))
+            try:
+                Path(output).write_bytes(result.encode('utf-8'))
+            except OSError as exc:
+                raise click.ClickException(f"Could not write export to {output}: {exc.strerror}") from exc
             console.print(f"[green]Exported {len(papers)} papers to {output}[/green]")
+        elif fmt == "csv":
+            click.echo(result.encode("utf-8"), nl=False)
         else:
             click.echo(result)
 
