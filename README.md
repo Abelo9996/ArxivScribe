@@ -1,8 +1,9 @@
 # ArxivScribe
 
-[![GitHub stars](https://img.shields.io/github/stars/Abelo9996/ArxivScribe?style=social)](https://github.com/Abelo9996/ArxivScribe)
 
-**Turn the arXiv feed into your reading list.** Follow a topic, skim new abstracts or summaries, and export the papers worth keeping.
+arXiv reading list for researchers. Follow topics, save papers in named collections, and export citations as BibTeX from a local app or CLI.
+
+[See the BibTeX export format](examples/named-collection/field-notes.bib) · [Run the app](#quick-start)
 
 Use the local web app or the CLI. The reading list and subscriptions live in a local SQLite database. Fetch and search contact arXiv. If you enable hosted summaries, paper titles and abstracts go to the selected provider. Email digests send selected papers and recipient addresses through your SMTP service.
 
