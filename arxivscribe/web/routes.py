@@ -226,7 +226,10 @@ async def export_papers(
     if collection:
         slug = re.sub(r"[^\w-]+", "-", collection).strip("-_")
         if slug:
-            filename = f"{slug[:100]}.{extension}"
+            slug = slug[:100]
+            if re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", slug, re.IGNORECASE):
+                slug = f"collection-{slug}"
+            filename = f"{slug}.{extension}"
     elif bookmarks:
         filename = f"reading-list.{extension}"
     disposition = f'attachment; filename="{filename}"'
