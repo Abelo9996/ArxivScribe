@@ -172,6 +172,9 @@ def test_collection_export_filters_before_limiting(tmp_path):
             bib = response.read().decode()
         assert "@article{arxiv_2601_00001_undated," in bib
         assert "@article{arxiv_2601_00002_undated," in bib
+        for query, filename in (("bookmarks=true", "reading-list.bib"), ("", "papers.bib")):
+            with urlopen(address + "/api/export?fmt=bibtex&" + query, timeout=5) as response:
+                assert response.headers["Content-Disposition"] == f'attachment; filename="{filename}"'
         assert bib.count("title = {Same title}") == 2
         assert "abstract = {}" in bib
         assert "{None}" not in bib

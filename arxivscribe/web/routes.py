@@ -225,6 +225,8 @@ async def export_papers(
         slug = re.sub(r"[^\w-]+", "-", collection).strip("-_")
         if slug:
             filename = f"{slug[:100]}.bib"
+    elif bookmarks and fmt == "bibtex":
+        filename = "reading-list.bib"
     disposition = f'attachment; filename="{filename}"'
     if not filename.isascii():
         disposition = "attachment; filename=\"papers.bib\"; filename*=UTF-8''" + quote(filename, safe="")
