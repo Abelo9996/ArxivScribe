@@ -59,6 +59,7 @@ body {
     border-bottom: 2px solid transparent; transition: all 0.15s;
 }
 .tab:hover { color: var(--text); }
+:where(button, a, input, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
 .tab-content { display: none; }
 .tab-content.active { display: block; }
@@ -197,21 +198,24 @@ mark.kw-highlight { background: rgba(63,185,80,0.2); color: var(--green); border
 .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
 .empty-state p:first-child { font-size: 1.3rem; margin-bottom: 8px; }
 
-/* GitHub Star Button */
-.github-star-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 6px 14px; border-radius: 6px; font-size: 0.85rem; font-weight: 600;
-    color: #fff; background: linear-gradient(135deg, #2ea043, #238636); border: 1px solid #2ea043;
-    text-decoration: none; transition: all 0.2s; white-space: nowrap;
+/* Repository link */
+.repository-link {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    text-underline-offset: 3px;
 }
-.github-star-btn:hover { background: linear-gradient(135deg, #3fb950, #2ea043); transform: translateY(-1px); box-shadow: 0 2px 8px rgba(46,160,67,0.4); }
-.github-star-btn svg { flex-shrink: 0; }
+.repository-link:hover { color: var(--text); }
 
 /* Mobile */
 @media (max-width: 600px) {
     .masthead { padding: 10px 16px; flex-wrap: wrap; gap: 8px; }
+    .header-left, .header-right, .stats { flex-wrap: wrap; gap: 6px 12px; }
     .header-left h1 { font-size: 1.1rem; }
-    .tab { padding: 8px 14px; font-size: 0.85rem; }
+    .tab-bar { flex-wrap: wrap; padding: 0 8px; }
+    .tab { padding: 10px; font-size: 0.82rem; }
+    .keyword-input input { min-width: 0; }
+    .paper-actions { flex-wrap: wrap; }
+    .paper-title { overflow-wrap: anywhere; }
     .paper-card { padding: 10px; gap: 8px; }
     .paper-title { font-size: 0.9rem; }
     .paper-vote { min-width: 30px; }
