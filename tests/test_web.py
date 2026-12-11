@@ -160,12 +160,28 @@ def test_collection_export_filters_before_limiting(tmp_path):
             with urlopen(address + "/api/export?fmt=json&" + params, timeout=5) as response:
                 return [paper["arxiv_id"] for paper in json.load(response)]
 
+        with sqlite3.connect(tmp_path / "arxivscribe.db") as con:
+            for paper_id in ("2601.00001", "2601.00002"):
+                con.execute("INSERT INTO papers (id, title) VALUES (?, ?)", (paper_id, "Same title"))
+                con.execute("INSERT INTO bookmarks (paper_id, collection) VALUES (?, ?)",
+                            (paper_id, "Étude & notes"))
+        with urlopen(address + "/api/export?fmt=bibtex&collection=" + quote("Étude & notes"),
+                     timeout=5) as response:
+            header = response.headers["Content-Disposition"]
+            assert header.endswith("filename*=UTF-8''%C3%89tude-notes.bib")
+            bib = response.read().decode()
+        assert "@article{arxiv_2601_00001_undated," in bib
+        assert "@article{arxiv_2601_00002_undated," in bib
+        assert bib.count("title = {Same title}") == 2
+        assert "abstract = {}" in bib
+        assert "{None}" not in bib
+
         assert ids("collection=Shelf&keyword=cobalt&limit=2") == ["c", "b"]
         assert len(ids("collection=Shelf&limit=1")) == 1
         assert len(ids("collection=Shelf")) == 104
         assert ids("bookmarks=true&keyword=cobalt&limit=2") == ["a", "e"]
         assert ids("bookmarks=true&collection=Other&keyword=cobalt") == ["a", "e"]
-        assert len(ids("bookmarks=true")) == 105
+        assert len(ids("bookmarks=true")) == 107
         assert len(ids("")) == 100
         with pytest.raises(HTTPError) as exc:
             ids("collection=Shelf&keyword=absent")
