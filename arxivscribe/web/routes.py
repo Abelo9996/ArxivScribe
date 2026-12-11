@@ -7,6 +7,7 @@ from pathlib import Path
 import logging
 import os
 import re
+import unicodedata
 from urllib.parse import quote
 
 from arxivscribe.storage.db import DatabaseManager
@@ -224,7 +225,8 @@ async def export_papers(
     fallback = filename
     extension = filename.rsplit(".", 1)[1]
     if collection:
-        slug = re.sub(r"[^\w-]+", "-", collection).strip("-_")
+        normalized = unicodedata.normalize("NFC", collection)
+        slug = re.sub(r"[^\w-]+", "-", normalized).strip("-_")
         if slug:
             slug = slug[:100]
             if re.fullmatch(r"CON|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³]", slug, re.IGNORECASE):

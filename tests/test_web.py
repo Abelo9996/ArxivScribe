@@ -170,6 +170,13 @@ def test_collection_export_filters_before_limiting(tmp_path):
             header = response.headers["Content-Disposition"]
             assert header.endswith("filename*=UTF-8''%C3%89tude-notes.bib")
             bib = response.read().decode()
+        with sqlite3.connect(tmp_path / "arxivscribe.db") as con:
+            con.execute("INSERT INTO bookmarks (paper_id, collection) VALUES (?, ?)",
+                        ("2601.00002", "E\u0301tude & notes"))
+        with urlopen(address + "/api/export?fmt=bibtex&collection=" + quote("E\u0301tude & notes"),
+                     timeout=5) as response:
+            assert response.headers["Content-Disposition"] == header
+            assert "@article{arxiv_2601_00002_undated," in response.read().decode()
         assert "@article{arxiv_2601_00001_undated," in bib
         assert "@article{arxiv_2601_00002_undated," in bib
         for query, filename in (("bookmarks=true", "reading-list.bib"), ("", "papers.bib")):
