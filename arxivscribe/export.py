@@ -11,7 +11,7 @@ def export_bibtex(papers: List[dict]) -> str:
     entries = []
     for paper in papers:
         arxiv_id = paper.get('id', '').replace('/', '_').replace('.', '_')
-        authors_raw = paper.get('authors', [])
+        authors_raw = paper.get('authors') or []
         if isinstance(authors_raw, str):
             authors_raw = [a.strip() for a in authors_raw.split(',')]
         # A standalone "and" separates authors in BibTeX unless it is braced.
@@ -23,11 +23,11 @@ def export_bibtex(papers: List[dict]) -> str:
             names.append(name)
         authors = " and ".join(names) or "Unknown"
 
-        title = paper.get('title', 'Untitled')
+        title = paper.get('title') or 'Untitled'
         match = re.match(r"([0-9]{4})\b", paper.get('published') or '')
         year = match.group(1) if match else None
-        url = paper.get('url', '')
-        abstract = paper.get('abstract', '')
+        url = paper.get('url') or ''
+        abstract = paper.get('abstract') or ''
 
         # Clean for BibTeX
         title = title.replace('{', '\\{').replace('}', '\\}')
@@ -43,7 +43,7 @@ def export_bibtex(papers: List[dict]) -> str:
 {year_field}  url = {{{url}}},
   eprint = {{{paper.get('id', '')}}},
   archivePrefix = {{arXiv}},
-  primaryClass = {{{paper.get('primary_category', '')}}},
+  primaryClass = {{{paper.get('primary_category') or ''}}},
   abstract = {{{abstract}}}
 }}"""
         entries.append(entry)

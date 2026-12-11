@@ -6,6 +6,8 @@ from typing import Optional, List
 from pathlib import Path
 import logging
 import os
+import re
+from urllib.parse import quote
 
 from arxivscribe.storage.db import DatabaseManager
 from arxivscribe.arxiv.fetcher import ArxivFetcher
@@ -219,8 +221,15 @@ async def export_papers(
         'json': (export_json, 'application/json', 'papers.json'),
     }
     func, content_type, filename = exporters[fmt]
+    if collection and fmt == "bibtex":
+        slug = re.sub(r"[^\w-]+", "-", collection).strip("-_")
+        if slug:
+            filename = f"{slug[:100]}.bib"
+    disposition = f'attachment; filename="{filename}"'
+    if not filename.isascii():
+        disposition = "attachment; filename=\"papers.bib\"; filename*=UTF-8''" + quote(filename, safe="")
     return PlainTextResponse(func(papers), media_type=content_type,
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+        headers={"Content-Disposition": disposition})
 
 
 # --- Digest config ---
