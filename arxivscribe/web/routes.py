@@ -199,9 +199,15 @@ async def export_papers(
     limit: Optional[int] = Query(None, ge=1, le=1000, description="Defaults to the full collection or 100 recent papers"),
     keyword: Optional[str] = None,
     collection: Optional[str] = None,
+    bookmarks: bool = False,
 ):
     if collection:
         papers = await _db.get_bookmarks(collection, keyword=keyword, limit=limit)
+    elif bookmarks:
+        unique = {}
+        for paper in await _db.get_bookmarks(keyword=keyword):
+            unique.setdefault(paper['id'], paper)
+        papers = list(unique.values())[:limit]
     else:
         papers = await _db.get_recent_papers(limit=limit or 100, keyword=keyword)
     if not papers:

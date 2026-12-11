@@ -153,6 +153,8 @@ def test_collection_export_filters_before_limiting(tmp_path):
                             (pid, title, abstract, keywords))
                 con.execute("INSERT INTO bookmarks (paper_id, collection, created_at) VALUES (?, ?, ?)",
                             (pid, collection, f"2026-01-01T00:{index // 60:02d}:{index % 60:02d}"))
+            con.execute("INSERT INTO bookmarks (paper_id, collection, created_at) VALUES (?, ?, ?)",
+                        ("a", "Other", "2026-01-02T00:00:00"))
 
         def ids(params):
             with urlopen(address + "/api/export?fmt=json&" + params, timeout=5) as response:
@@ -161,6 +163,9 @@ def test_collection_export_filters_before_limiting(tmp_path):
         assert ids("collection=Shelf&keyword=cobalt&limit=2") == ["c", "b"]
         assert len(ids("collection=Shelf&limit=1")) == 1
         assert len(ids("collection=Shelf")) == 104
+        assert ids("bookmarks=true&keyword=cobalt&limit=2") == ["a", "e"]
+        assert ids("bookmarks=true&collection=Other&keyword=cobalt") == ["a", "e"]
+        assert len(ids("bookmarks=true")) == 105
         assert len(ids("")) == 100
         with pytest.raises(HTTPError) as exc:
             ids("collection=Shelf&keyword=absent")
