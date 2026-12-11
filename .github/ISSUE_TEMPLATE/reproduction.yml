@@ -1,0 +1,17 @@
+name: "Report a reading-list or export problem"
+description: "Which public arXiv ID, collection step or exported citation field differed?"
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Input and steps
+      description: "Which public arXiv ID, collection step or exported citation field differed?"
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Expected and observed result
+      description: Include the project version or commit you used.
+    validations:
+      required: true
